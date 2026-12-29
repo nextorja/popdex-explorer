@@ -228,3 +228,31 @@ body{background:var(--cream);font-family:"Plus Jakarta Sans",system-ui,-apple-sy
   .ministats{gap:7px}.ministat{padding:8px}.ministat .v{font-size:15px}
   .tierbar-row{grid-template-columns:96px 1fr;}.tierbar-row .mono{grid-column:2}
 }
+
+/* Perbaikan pil hero dan profil wallet ringkas di HP */
+.hero{overflow:visible}
+.hero-banner{border-radius:24px 24px 0 0;overflow:visible}
+.hero .epochlabel{position:relative;z-index:3;white-space:normal;line-height:1.25}
+.wallet-profile{padding:16px}
+.wallet-head{gap:12px;flex-wrap:nowrap}
+.wallet-avatar{width:44px;height:44px;border-radius:14px;font-size:20px}
+.wallet-address{margin:0 0 6px;font-size:18px;white-space:nowrap}
+.wallet-stats{margin-top:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.wallet-stats .stat{padding:10px}
+.wallet-stats .v{font-size:17px}
+@media(max-width:640px){
+  main.wrap{padding-top:14px}
+  .card{padding:13px;margin-bottom:12px;border-radius:18px}
+  .card h2{font-size:16px;margin-bottom:9px}
+  .wallet-profile{padding:12px}
+  .wallet-avatar{width:38px;height:38px;border-radius:12px;font-size:18px}
+  .wallet-address{font-size:15px}
+  .wallet-stats{gap:7px}
+  .wallet-stats .stat{padding:8px;border-radius:12px}
+  .wallet-stats .k{font-size:9px;line-height:1.25}
+  .wallet-stats .v{font-size:13px;word-break:break-word}
+  .statgrid{gap:8px}.stat{padding:9px}.stat .v{font-size:16px}
+  .hero-banner{height:auto;min-height:72px;padding:14px 16px;align-items:center}
+  .hero .epochlabel{transform:none;font-size:11px}
+  .hero-body{padding-top:20px}
+}

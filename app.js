@@ -12,7 +12,7 @@ const VAULT_WALLET = "0xffffffffffffffffffffffffffffffffffffffff";
 const T = {
   id: {
     home: "Beranda", wallet: "Wallet", ticket: "Cek Tiket", vault: "Vault", market: "Market",
-    foot: "Data publik PopDEX dibaca langsung dari perambanmu. API PopDEX tidak membuka akses lintas situs, jadi bila panggilan langsung ditolak peramban, data diambil lewat perantara publik AllOrigins atau CodeTabs; alamat wallet yang kamu ketik ikut terkirim ke perantara itu. Jangan pernah memasukkan frasa benih atau kunci pribadi. Daftar pantauan hanya tersimpan di perambanmu dan mulai kosong.",
+    foot: "Data publik PopDEX dibaca langsung dari perambanmu. API PopDEX tidak membuka akses lintas situs, jadi bila panggilan langsung ditolak peramban, data diambil lewat perantara publik CORSProxy; alamat wallet yang kamu ketik ikut terkirim ke perantara itu. Jangan pernah memasukkan frasa benih atau kunci pribadi. Daftar pantauan hanya tersimpan di perambanmu dan mulai kosong.",
     loading: "Memuat…", retry: "Coba lagi", loadError: "Data gagal dimuat. Periksa koneksimu lalu coba lagi.",
     currentEpoch: "Epoch berjalan", prizePool: "Kumpulan hadiah", drawIn: "Undian dalam",
     days: "Hari", hours: "Jam", minutes: "Menit", seconds: "Detik",
@@ -59,7 +59,7 @@ const T = {
   },
   en: {
     home: "Home", wallet: "Wallet", ticket: "Check Ticket", vault: "Vault", market: "Market",
-    foot: "Public PopDEX data is read directly from your browser. The PopDEX API does not allow cross-site calls, so when the browser blocks a direct call, data is fetched through the public AllOrigins or CodeTabs relay; any wallet address you type is sent to that relay. Never enter a seed phrase or private key. Your watchlist is stored only in your browser and starts empty.",
+    foot: "Public PopDEX data is read directly from your browser. The PopDEX API does not allow cross-site calls, so when the browser blocks a direct call, data is fetched through the public CORSProxy relay; any wallet address you type is sent to that relay. Never enter a seed phrase or private key. Your watchlist is stored only in your browser and starts empty.",
     loading: "Loading…", retry: "Try again", loadError: "Data failed to load. Check your connection and try again.",
     currentEpoch: "Current epoch", prizePool: "Prize pool", drawIn: "Draw in",
     days: "Days", hours: "Hours", minutes: "Minutes", seconds: "Seconds",
@@ -142,18 +142,19 @@ const CUSTOM_PROXY = "";
 let routeIdx = 0;
 const ROUTES = [
   ...(CUSTOM_PROXY ? [(url) => CUSTOM_PROXY.replace(/\/$/, "") + "/?url=" + encodeURIComponent(url)] : []),
+  (url) => "https://corsproxy.link/?" + encodeURIComponent(url),
+  (url) => "https://corsproxy.site/?" + encodeURIComponent(url),
   (url) => url,
   (url) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
-  (url) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
-  (url) => "https://cors.eu.org/" + url
+  (url) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url)
 ];
 async function fetchJson(url, options) {
   let lastErr;
-  for (let i = 0; i < ROUTES.length * 2; i++) {
+  for (let i = 0; i < ROUTES.length; i++) {
     const idx = (routeIdx + i) % ROUTES.length;
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 20000);
+      const timer = setTimeout(() => ctrl.abort(), 12000);
       const res = await fetch(ROUTES[idx](url), { ...options, signal: ctrl.signal });
       clearTimeout(timer);
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -602,12 +603,12 @@ async function renderWallet(address) {
     const [overview, positions, fills, history] = await Promise.all([
       apiGet(`/account/${addr}/overview`).then((j) => j.data).catch(() => null),
       apiGet(`/account/${addr}/positions`).then((j) => j.data || []).catch(() => []),
-      apiGetAll(`/account/${addr}/trade/fills?limit=100`, 8).catch(() => []),
+      apiGetAll(`/account/${addr}/trade/fills?limit=100`, 4).catch(() => []),
       apiGet(`/account/${addr}/history/portfolio`).then((j) => j.data || []).catch(() => [])
     ]);
     const now = Date.now();
     const records = await apiGetAll(
-      `/account/${addr}/financial-records?startTime=${now - 90 * 86400000}&endTime=${now}&limit=100`, 8
+      `/account/${addr}/financial-records?startTime=${now - 90 * 86400000}&endTime=${now}&limit=100`, 4
     ).catch(() => []);
 
     let megapopHtml = "";
@@ -625,6 +626,9 @@ async function renderWallet(address) {
       </div>`;
     } catch { megapopHtml = `<p class="muted">-</p>`; }
 
+    const totalVolume = fills.reduce((sum, f) => sum + num(f.execValue), 0);
+    const realizedPnl = fills.reduce((sum, f) => sum + num(f.execPnl), 0);
+    const totalFees = records.filter((r) => /fee|funding/i.test(String(r.subBusinessType || ""))).reduce((sum, r) => sum + num(r.amount), 0);
     const watched = getWatchlist().includes(addr);
     const cats = { in: [], out: [], fees: [], ledger: records };
     for (const r of records) { const c = recordCategory(r); if (c !== "ledger") cats[c].push(r); }
@@ -632,18 +636,24 @@ async function renderWallet(address) {
 
     app.innerHTML = `
       <p><a href="#/">← ${t().backHome}</a></p>
-      <section class="card">
+      <section class="card wallet-profile">
         <div class="wallet-head">
           <div class="wallet-avatar">P</div>
           <div style="flex:1;min-width:min(320px,100%)">
-            <h2 class="mono" style="margin:0 0 8px">${esc(addr)}</h2>
+            <h2 class="mono wallet-address" title="${esc(addr)}">${esc(shortAddr(addr))}</h2>
             <button class="btn small ${watched ? "ghost" : ""}" id="watchBtn">${watched ? t().removeWatch : t().addWatch}</button>
           </div>
         </div>
-        <div class="statgrid" style="margin-top:16px">
+        <div class="statgrid wallet-stats">
           <div class="stat"><div class="k">${t().accountValue}</div><div class="v">${overview ? fmt(overview.accountEquity) + " USDT" : "-"}</div></div>
           <div class="stat"><div class="k">${t().available}</div><div class="v">${overview ? fmt(overview.availableMargin) + " USDT" : "-"}</div></div>
           <div class="stat"><div class="k">${t().unrealized}</div><div class="v">${overview && overview.balances && overview.balances[0] ? signed(overview.balances[0].upl) + " USDT" : "-"}</div></div>
+        </div>
+        ${overview ? "" : `<div class="notice" style="margin-top:10px">${t().loadError}</div>`}
+        <div class="statgrid wallet-stats" style="margin-top:8px">
+          <div class="stat"><div class="k">${t().volume} 90</div><div class="v">${fmt(totalVolume, 0)} USDT</div></div>
+          <div class="stat"><div class="k">${t().realizedPnl}</div><div class="v">${signed(realizedPnl)} USDT</div></div>
+          <div class="stat"><div class="k">${t().fees}</div><div class="v">${signed(totalFees, 4)} USDT</div></div>
         </div>
       </section>
       <section class="card"><h2>${t().megapopWallet}</h2>${megapopHtml}</section>
