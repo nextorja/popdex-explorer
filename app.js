@@ -12,7 +12,6 @@ const VAULT_WALLET = "0xffffffffffffffffffffffffffffffffffffffff";
 const T = {
   id: {
     home: "Beranda", wallet: "Wallet", ticket: "Cek Tiket", vault: "Vault", market: "Market",
-    foot: "Data publik PopDEX dibaca langsung dari perambanmu. API PopDEX tidak membuka akses lintas situs, jadi bila panggilan langsung ditolak peramban, data diambil lewat perantara publik CORSProxy; alamat wallet yang kamu ketik ikut terkirim ke perantara itu. Jangan pernah memasukkan frasa benih atau kunci pribadi. Daftar pantauan hanya tersimpan di perambanmu dan mulai kosong.",
     loading: "Memuat…", retry: "Coba lagi", loadError: "Data gagal dimuat. Periksa koneksimu lalu coba lagi.",
     currentEpoch: "Epoch berjalan", prizePool: "Kumpulan hadiah", drawIn: "Undian dalam",
     days: "Hari", hours: "Jam", minutes: "Menit", seconds: "Detik",
@@ -37,7 +36,18 @@ const T = {
     recentTrades: "Trade terakhir", time: "Waktu", price: "Harga", qty: "Jumlah", fee: "Fee",
     megapopWallet: "MegaPop wallet ini", ticketsOwned: "Pop Ticket epoch ini", claimable: "Reward bisa diklaim",
     ambassador: "Poin dan status ambassador",
-    ambassadorUnavailable: "Status ambassador tidak bisa dibaca dari versi statis ini karena layanannya menolak panggilan lintas situs. Cek langsung di situs PopDEX.",
+    ambassadorUnavailable: "Data ambassador gagal dimuat saat ini. Coba muat ulang halaman ini.",
+    ambChecking: "Mengecek status ambassador alamat ini…",
+    ambNotRegistered: "Bukan ambassador",
+    ambNotRegisteredDesc: "Alamat ini belum terdaftar di program ambassador PopDEX, jadi belum punya poin ambassador. Poin hanya dihitung untuk wallet yang didaftarkan saat mendaftar dan sudah disetujui.",
+    ambPending: "Sedang ditinjau", ambRejected: "Tidak disetujui",
+    ambPendingDesc: "Alamat ini sudah mendaftar jadi ambassador, tapi masih menunggu peninjauan tim PopDEX. Poin baru mulai dihitung setelah disetujui.",
+    ambRejectedDesc: "Pendaftaran ambassador alamat ini tidak disetujui, jadi tidak ada poin yang dihitung.",
+    ambActive: "Ambassador aktif", ambMultiplier: "pengali hadiah",
+    ambTotalPoints: "Total poin", ambEpoch: "Epoch", ambRank: "Peringkat", ambOf: "dari",
+    ambThisWeek: "Poin minggu ini", ambContent: "Dari konten", ambTask: "Dari task",
+    ambTrading: "Dari trading", ambInvite: "Dari invite", ambPoints: "poin",
+    ambFeaturedIncl: "termasuk bonus featured", ambCash: "Layak cash pool",
     ticketCheck: "Cek tiket menang", ticketNumber: "Nomor tiket 6 digit", check: "Cek",
     ticketByWallet: "Cek pakai wallet", chooseEpoch: "Pilih Epoch",
     matchedDigits: "digit cocok di posisi yang sama", youWin: "Tiket ini menang", noWin: "Tiket ini belum menang",
@@ -55,11 +65,10 @@ const T = {
     deposit: "Deposit", withdraw: "Penarikan", transferIn: "Transfer masuk", transferOut: "Transfer keluar",
     reward: "Reward", rebate: "Rebate", realizedPnl: "PnL terealisasi", fundingFee: "Funding",
     tradeFee: "Fee trade", other: "Lainnya", balanceAfter: "Saldo sesudahnya",
-    sourceNote: "Sumber: API publik dan kontrak MegaPop PopDEX.", lastResult: "Hasil Epoch terakhir", leaderboard: "Leaderboard", heroTitle: "Siapa yang <span class=\"win\">menang</span> minggu ini?", heroDesc: "MegaPop membagikan sebagian biaya trading PopDEX sebagai hadiah USDT. Trading, kumpulkan Pop Ticket, lalu cocokkan digit tiketmu dengan Pop Hash.", drawNote: "Draw tiap Senin 03.00 UTC", poolLabel: "Prize pool", rolloverStat: "Rollover masuk", winnersStat: "Wallet menang Epoch lalu", volumePerTicket: "volume / tiket", searchLabel: "Lacak wallet", searchNote: "Tanpa connect wallet pun posisi open, volume, tiket, dan kemenangan bisa dilihat karena datanya publik.", nextDraw: "Draw berikutnya", popHash: "Pop Hash", distributed: "Terbagi", leaderboardUnavailable: "Papan peringkat pemenang per wallet tidak bisa dibaca dari versi statis ini karena data pemenang per wallet tidak tersedia dari sumber publik yang bisa dipanggil lintas situs. Ringkasan tiap Epoch tetap bisa dilihat di beranda dan detail Epoch.", footText: "PopDEX Explorer · data publik dari API & kontrak MegaPop PopDEX · bukan afiliasi resmi PopDEX · open orders sengaja tidak ditampilkan.", allEpochs: "Semua Epoch", viewDetail: "Lihat detail", drawnAt: "Diundi", ticketsTotal: "Total tiket"
+    sourceNote: "Sumber: API publik dan kontrak MegaPop PopDEX.", lastResult: "Hasil Epoch terakhir", leaderboard: "Leaderboard", heroTitle: "Siapa yang <span class=\"win\">menang</span> minggu ini?", heroDesc: "MegaPop membagikan sebagian biaya trading PopDEX sebagai hadiah USDT. Trading, kumpulkan Pop Ticket, lalu cocokkan digit tiketmu dengan Pop Hash.", drawNote: "Draw tiap Senin 03.00 UTC", poolLabel: "Prize pool", rolloverStat: "Rollover masuk", winnersStat: "Wallet menang Epoch lalu", volumePerTicket: "volume / tiket", searchLabel: "Lacak wallet", searchNote: "Tanpa connect wallet pun posisi open, volume, tiket, dan kemenangan bisa dilihat karena datanya publik.", nextDraw: "Draw berikutnya", popHash: "Pop Hash", distributed: "Terbagi", leaderboardUnavailable: "Papan peringkat pemenang per wallet tidak bisa dibaca dari versi statis ini karena data pemenang per wallet tidak tersedia dari sumber publik yang bisa dipanggil lintas situs. Ringkasan tiap Epoch tetap bisa dilihat di beranda dan detail Epoch.", allEpochs: "Semua Epoch", viewDetail: "Lihat detail", drawnAt: "Diundi", ticketsTotal: "Total tiket"
   },
   en: {
     home: "Home", wallet: "Wallet", ticket: "Check Ticket", vault: "Vault", market: "Market",
-    foot: "Public PopDEX data is read directly from your browser. The PopDEX API does not allow cross-site calls, so when the browser blocks a direct call, data is fetched through the public CORSProxy relay; any wallet address you type is sent to that relay. Never enter a seed phrase or private key. Your watchlist is stored only in your browser and starts empty.",
     loading: "Loading…", retry: "Try again", loadError: "Data failed to load. Check your connection and try again.",
     currentEpoch: "Current epoch", prizePool: "Prize pool", drawIn: "Draw in",
     days: "Days", hours: "Hours", minutes: "Minutes", seconds: "Seconds",
@@ -84,7 +93,18 @@ const T = {
     recentTrades: "Recent trades", time: "Time", price: "Price", qty: "Quantity", fee: "Fee",
     megapopWallet: "This wallet in MegaPop", ticketsOwned: "Pop Tickets this epoch", claimable: "Claimable reward",
     ambassador: "Ambassador points and status",
-    ambassadorUnavailable: "Ambassador status cannot be read from this static version because that service rejects cross-site calls. Check it directly on the PopDEX site.",
+    ambassadorUnavailable: "Ambassador data could not be loaded right now. Try reloading this page.",
+    ambChecking: "Checking this address's ambassador status…",
+    ambNotRegistered: "Not an ambassador",
+    ambNotRegisteredDesc: "This address is not registered in the PopDEX ambassador program, so it has no ambassador points yet. Points only count for the wallet registered when applying, once approved.",
+    ambPending: "Under review", ambRejected: "Not approved",
+    ambPendingDesc: "This address has applied to become an ambassador but is still awaiting review by the PopDEX team. Points only start counting once approved.",
+    ambRejectedDesc: "This address's ambassador application was not approved, so no points are counted.",
+    ambActive: "Active ambassador", ambMultiplier: "reward multiplier",
+    ambTotalPoints: "Total points", ambEpoch: "Epoch", ambRank: "Rank", ambOf: "of",
+    ambThisWeek: "Points this week", ambContent: "From content", ambTask: "From tasks",
+    ambTrading: "From trading", ambInvite: "From invites", ambPoints: "points",
+    ambFeaturedIncl: "including featured bonus", ambCash: "Cash-pool eligible",
     ticketCheck: "Check a winning ticket", ticketNumber: "6-digit ticket number", check: "Check",
     ticketByWallet: "Check by wallet", chooseEpoch: "Choose epoch",
     matchedDigits: "digits match in the same position", youWin: "This ticket wins", noWin: "This ticket did not win",
@@ -102,7 +122,7 @@ const T = {
     deposit: "Deposit", withdraw: "Withdrawal", transferIn: "Transfer in", transferOut: "Transfer out",
     reward: "Reward", rebate: "Rebate", realizedPnl: "Realized PnL", fundingFee: "Funding",
     tradeFee: "Trade fee", other: "Other", balanceAfter: "Balance after",
-    sourceNote: "Source: PopDEX public API and MegaPop contract.", lastResult: "Latest epoch result", leaderboard: "Leaderboard", heroTitle: "Who <span class=\"win\">wins</span> this week?", heroDesc: "MegaPop shares part of PopDEX trading fees as USDT prizes. Trade, collect Pop Tickets, then match your ticket digits against the Pop Hash.", drawNote: "Draw every Monday 03:00 UTC", poolLabel: "Prize pool", rolloverStat: "Rollover in", winnersStat: "Winning wallets last epoch", volumePerTicket: "volume / ticket", searchLabel: "Track a wallet", searchNote: "Even without connecting a wallet, open positions, volume, tickets, and wins are visible because the data is public.", nextDraw: "Next draw", popHash: "Pop Hash", distributed: "Distributed", leaderboardUnavailable: "The per-wallet winners leaderboard cannot be read from this static version because per-wallet winner data is not available from a public source that allows cross-site calls. Epoch summaries remain available on the home page and epoch detail.", footText: "PopDEX Explorer · public data from the PopDEX API & MegaPop contract · not an official PopDEX affiliate · open orders are intentionally not shown.", allEpochs: "All epochs", viewDetail: "View detail", drawnAt: "Drawn", ticketsTotal: "Total tickets"
+    sourceNote: "Source: PopDEX public API and MegaPop contract.", lastResult: "Latest epoch result", leaderboard: "Leaderboard", heroTitle: "Who <span class=\"win\">wins</span> this week?", heroDesc: "MegaPop shares part of PopDEX trading fees as USDT prizes. Trade, collect Pop Tickets, then match your ticket digits against the Pop Hash.", drawNote: "Draw every Monday 03:00 UTC", poolLabel: "Prize pool", rolloverStat: "Rollover in", winnersStat: "Winning wallets last epoch", volumePerTicket: "volume / ticket", searchLabel: "Track a wallet", searchNote: "Even without connecting a wallet, open positions, volume, tickets, and wins are visible because the data is public.", nextDraw: "Next draw", popHash: "Pop Hash", distributed: "Distributed", leaderboardUnavailable: "The per-wallet winners leaderboard cannot be read from this static version because per-wallet winner data is not available from a public source that allows cross-site calls. Epoch summaries remain available on the home page and epoch detail.", allEpochs: "All epochs", viewDetail: "View detail", drawnAt: "Drawn", ticketsTotal: "Total tickets"
   }
 };
 let lang = localStorage.getItem("popdex-lang") || ((navigator.language || "id").toLowerCase().startsWith("id") ? "id" : "en");
@@ -595,16 +615,135 @@ function recordCategory(r) {
   return "ledger";
 }
 
+/* ---------- Poin dan status ambassador (popdex.org) ----------
+   Layanan ambassador menolak panggilan langsung lintas situs, jadi data
+   diambil lewat perantara publik yang sama dengan data wallet. Alamat
+   tujuan ditulis apa adanya (tidak dikodekan): bentuk terkode membuat
+   perantara menggantung pada permintaan POST, bentuk apa adanya teruji
+   mengembalikan data asli. */
+const AMB_API = "https://www.popdex.org/api/ambassador";
+const AMB_TIER = {
+  V1: { name: "Pop Scout", multiplier: 1 },
+  V2: { name: "Pop Creator", multiplier: 1.2 },
+  V3: { name: "Pop Trader", multiplier: 1.5 },
+  V4: { name: "Pop Partner", multiplier: 1.8 }
+};
+async function ambFetch(path, options) {
+  const url = AMB_API + path;
+  const routes = [
+    ...(CUSTOM_PROXY ? [(u) => CUSTOM_PROXY.replace(/\/$/, "") + "/?url=" + encodeURIComponent(u)] : []),
+    (u) => "https://corsproxy.link/?" + u,
+    (u) => "https://corsproxy.site/?" + u
+  ];
+  let lastErr;
+  for (const route of routes) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      const res = await fetch(route(url), { ...options, signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+async function fetchAmbassador(addr) {
+  const statusBody = await ambFetch("/status", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ address: addr })
+  });
+  if (!statusBody || statusBody.found !== true) return { found: false };
+  const base = {
+    found: true,
+    status: String(statusBody.status || ""),
+    tier: String(statusBody.tier || ""),
+    handle: String(statusBody.handle || "")
+  };
+  if (base.status !== "approved" || !base.handle) return base;
+  const [person, board] = await Promise.all([
+    ambFetch(`/person?handle=${encodeURIComponent(base.handle)}`),
+    ambFetch("/leaderboard").catch(() => null)
+  ]);
+  const epoch = num(person.epoch) || null;
+  const weeks = (Array.isArray(person.weeks) ? person.weeks : []).map((w) => ({
+    label: String(w.label || ""),
+    start: Date.parse(w.start) || 0,
+    end: Date.parse(w.end) || 0,
+    points: {
+      total: num(w.total), content: num(w.content), featuredBonus: num(w.featuredBonus),
+      trading: num(w.trading), invite: num(w.invite), task: num(w.task)
+    }
+  }));
+  const epochWeeks = epoch ? weeks.filter((w) => w.label.startsWith(`Epoch ${epoch} `)) : weeks;
+  const sum = (key) => epochWeeks.reduce((acc, w) => acc + w.points[key], 0);
+  const now = Date.now();
+  const current = epochWeeks.find((w) => w.start <= now && now < w.end) || epochWeeks[epochWeeks.length - 1] || null;
+  const entries = board && Array.isArray(board.entries) ? board.entries : [];
+  const entry = entries.find((e) => String(e.handle || "").toLowerCase() === base.handle.toLowerCase());
+  return {
+    ...base,
+    tier: base.tier || String(person.tier || ""),
+    epoch,
+    epochPoints: {
+      total: sum("total"), content: sum("content"), featuredBonus: sum("featuredBonus"),
+      trading: sum("trading"), invite: sum("invite"), task: sum("task")
+    },
+    currentWeek: current ? { label: current.label, points: current.points } : null,
+    rank: entry ? num(entry.rank) || null : null,
+    totalAmbassadors: entries.length || null,
+    cashEligible: entry && typeof entry.cashEligible === "boolean" ? entry.cashEligible : null
+  };
+}
+function ambassadorHtml(data) {
+  if (!data) return `<p class="muted">${t().ambassadorUnavailable}</p>`;
+  if (!data.found) {
+    return `<div class="chips"><span class="badge">${t().ambNotRegistered}</span></div>
+      <p class="muted">${t().ambNotRegisteredDesc}</p>`;
+  }
+  if (data.status !== "approved") {
+    const pending = data.status === "pending";
+    return `<div class="chips"><span class="badge gold">${pending ? t().ambPending : t().ambRejected}</span>
+      ${data.handle ? `<b>@${esc(data.handle)}</b>` : ""}</div>
+      <p class="muted">${pending ? t().ambPendingDesc : t().ambRejectedDesc}</p>`;
+  }
+  const tierInfo = AMB_TIER[data.tier];
+  const pts = data.epochPoints;
+  const week = data.currentWeek;
+  const stat = (label, value, sub) => `<div class="stat"><div class="k">${label}</div><div class="v">${value}</div>${sub ? `<div class="muted" style="font-size:12px">${sub}</div>` : ""}</div>`;
+  return `<div class="chips">
+      <span class="badge long">✓ ${t().ambActive}</span>
+      ${data.tier ? `<span class="badge gold">${esc(data.tier)}${tierInfo ? " · " + tierInfo.name : ""}</span>` : ""}
+      ${data.handle ? `<b>@${esc(data.handle)}</b>` : ""}
+      ${data.cashEligible ? `<span class="badge long">${t().ambCash}</span>` : ""}
+    </div>
+    ${tierInfo ? `<p class="muted">${t().ambMultiplier} ${fmt(tierInfo.multiplier, 1)}×</p>` : ""}
+    ${pts ? `<div class="statgrid wallet-stats">
+      ${stat(`${t().ambTotalPoints}${data.epoch ? " " + t().ambEpoch + " " + data.epoch : ""}`,
+        `${fmtInt(pts.total)} ${t().ambPoints}`,
+        data.rank ? `${t().ambRank} #${fmtInt(data.rank)}${data.totalAmbassadors ? " " + t().ambOf + " " + fmtInt(data.totalAmbassadors) : ""}` : "")}
+      ${stat(week ? `${t().ambThisWeek} (${esc(week.label)})` : t().ambThisWeek,
+        week ? `${fmtInt(week.points.total)} ${t().ambPoints}` : "-")}
+      ${stat(t().ambContent, `${fmtInt(pts.content + pts.featuredBonus)} ${t().ambPoints}`,
+        pts.featuredBonus > 0 ? `${t().ambFeaturedIncl} +${fmtInt(pts.featuredBonus)}` : "")}
+      ${stat(t().ambTask, `${fmtInt(pts.task)} ${t().ambPoints}`)}
+      ${stat(t().ambTrading, `${fmtInt(pts.trading)} ${t().ambPoints}`)}
+      ${stat(t().ambInvite, `${fmtInt(pts.invite)} ${t().ambPoints}`)}
+    </div>` : ""}`;
+}
+
 async function renderWallet(address) {
   if (!isAddress(address)) { app.innerHTML = `<div class="error">${t().invalidAddress}</div>` + searchCardHtml(); bindSearch(); return; }
   app.innerHTML = loadingHtml();
   const addr = address.toLowerCase();
   try {
-    const [overview, positions, fills, history] = await Promise.all([
+    const [overview, positions, fills, history, ambassador] = await Promise.all([
       apiGet(`/account/${addr}/overview`).then((j) => j.data).catch(() => null),
       apiGet(`/account/${addr}/positions`).then((j) => j.data || []).catch(() => []),
       apiGetAll(`/account/${addr}/trade/fills?limit=100`, 4).catch(() => []),
-      apiGet(`/account/${addr}/history/portfolio`).then((j) => j.data || []).catch(() => [])
+      apiGet(`/account/${addr}/history/portfolio`).then((j) => j.data || []).catch(() => []),
+      fetchAmbassador(addr).catch(() => null)
     ]);
     const now = Date.now();
     const records = await apiGetAll(
@@ -682,7 +821,7 @@ async function renderWallet(address) {
             <td>${fmt(f.execValue)}</td><td>${signed(f.execPnl)}</td></tr>`).join("")}
         </table></div>` : `<p class="muted">${t().noRecords}</p>`}
       </section>
-      <section class="card"><h2>${t().ambassador}</h2><p class="muted">${t().ambassadorUnavailable}</p></section>`;
+      <section class="card"><h2>${t().ambassador}</h2>${ambassadorHtml(ambassador)}</section>`;
 
     document.getElementById("watchBtn").addEventListener("click", () => {
       const list = getWatchlist();
@@ -873,7 +1012,6 @@ function renderChrome() {
     `<a href="${href}" style="--tabc:${color}" class="${extra} ${hash === href || (href === "#/" && hash.startsWith("#/wallet")) || (href === "#/" && hash.startsWith("#/epoch")) ? "active" : ""}">${label}</a>`).join("");
   document.getElementById("langId").classList.toggle("active", lang === "id");
   document.getElementById("langEn").classList.toggle("active", lang === "en");
-  document.getElementById("footNote").innerHTML = `<div class="foot-dots">${["#3b2fe0","#0d9488","#f5b301","#ff6b4a","#7c3aed"].map((c) => `<span style="background:${c}"></span>`).join("")}</div>${t().footText}<br><span style="font-size:12px">${t().foot}</span>`;
 }
 function render() {
   renderChrome();
