@@ -349,9 +349,84 @@ function pct(v, digits = 2) { return signed(num(v) * 100, digits) + "%"; }
 const isAddress = (a) => /^0x[0-9a-fA-F]{40}$/.test((a || "").trim());
 function loadingHtml(label) {
   return `<div class="loading"><img src="assets/logo.jpg" alt="">
-    <div class="minicube">${("<i>" + "<span></span>".repeat(9) + "</i>").repeat(6)}</div>
+    <div class="minicube-wrap"><div class="minicube3d"></div></div>
     <div>${label || t().loading}</div></div>`;
 }
+
+/* Rubik memuat: keping sungguhan berputar per lapisan, teracak lalu jadi. */
+function initMiniRubik(cube) {
+  if (!cube || cube.dataset.rubikInit) return;
+  cube.dataset.rubikInit = "1";
+  const S = 18, cubies = [];
+  const COLORS = { U: "#f5b301", D: "#17a34a", F: "#3b2fe0", B: "#7c3aed", R: "#ff6b4a", L: "#0d9488" };
+  const face = (dir, color) => {
+    const i = document.createElement("i");
+    const t = { U: "rotateX(90deg)", D: "rotateX(-90deg)", F: "", B: "rotateY(180deg)", R: "rotateY(90deg)", L: "rotateY(-90deg)" }[dir];
+    i.style.transform = t + " translateZ(8.5px)";
+    if (color) i.style.background = color;
+    return i;
+  };
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+    if (!x && !y && !z) continue;
+    const el = document.createElement("div"); el.className = "cubie";
+    if (y === -1) el.appendChild(face("U", COLORS.U));
+    if (y === 1) el.appendChild(face("D", COLORS.D));
+    if (z === 1) el.appendChild(face("F", COLORS.F));
+    if (z === -1) el.appendChild(face("B", COLORS.B));
+    if (x === 1) el.appendChild(face("R", COLORS.R));
+    if (x === -1) el.appendChild(face("L", COLORS.L));
+    cube.appendChild(el);
+    cubies.push({ el, pos: [x, y, z], rot: [1,0,0,0,1,0,0,0,1] });
+  }
+  const mul = (a, b) => { const r = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { let s = 0; for (let k = 0; k < 3; k++) s += a[i*3+k] * b[k*3+j]; r.push(s); } return r; };
+  const rotAxis = (axis, deg) => {
+    const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    if (axis === 0) return [1,0,0,0,c,-s,0,s,c];
+    if (axis === 1) return [c,0,s,0,1,0,-s,0,c];
+    return [c,-s,0,s,c,0,0,0,1];
+  };
+  const apply = (c, extra) => {
+    const m = extra ? mul(extra, c.rot) : c.rot, p = c.pos;
+    c.el.style.transform = `translate3d(${p[0]*S}px,${p[1]*S}px,${p[2]*S}px) matrix3d(${m[0]},${m[3]},${m[6]},0,${m[1]},${m[4]},${m[7]},0,${m[2]},${m[5]},${m[8]},0,0,0,0,1)`;
+  };
+  const commit = (c, axis, deg) => {
+    const m = rotAxis(axis, deg), p = c.pos;
+    c.pos = [Math.round(m[0]*p[0]+m[1]*p[1]+m[2]*p[2]), Math.round(m[3]*p[0]+m[4]*p[1]+m[5]*p[2]), Math.round(m[6]*p[0]+m[7]*p[1]+m[8]*p[2])];
+    c.rot = mul(m, c.rot); apply(c);
+  };
+  cubies.forEach((c) => apply(c));
+  const scramble = [[1,1,90],[0,1,-90],[2,1,90],[1,-1,-90],[0,-1,90],[2,-1,-90],[1,0,90],[0,0,-90]];
+  const solve = scramble.slice().reverse().map((mv) => [mv[0], mv[1], -mv[2]]);
+  const phases = [
+    { moves: scramble, step: 300, hold: 450 },
+    { moves: solve, step: 380, hold: 1600 }
+  ];
+  let phase = 0, start = performance.now(), committed = 0;
+  const frame = (now) => {
+    if (!cube.isConnected) return;
+    const ph = phases[phase], t = now - start, idx = Math.floor(t / ph.step);
+    while (committed < Math.min(idx, ph.moves.length)) {
+      const mv = ph.moves[committed++];
+      cubies.forEach((c) => { if (c.pos[mv[0]] === mv[1]) commit(c, mv[0], mv[2]); });
+    }
+    if (idx < ph.moves.length) {
+      const mv = ph.moves[idx], p = (t - idx * ph.step) / ph.step;
+      const e = p < .5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2) / 2;
+      cubies.forEach((c) => { if (c.pos[mv[0]] === mv[1]) apply(c, rotAxis(mv[0], mv[2] * e)); else apply(c); });
+      requestAnimationFrame(frame);
+    } else if (t < ph.moves.length * ph.step + ph.hold) {
+      requestAnimationFrame(frame);
+    } else {
+      phase = (phase + 1) % phases.length; committed = 0; start = now;
+      requestAnimationFrame(frame);
+    }
+  };
+  requestAnimationFrame(frame);
+}
+new MutationObserver(() => {
+  document.querySelectorAll(".minicube3d").forEach(initMiniRubik);
+}).observe(document.documentElement, { childList: true, subtree: true });
+
 function errorHtml() {
   return `<div class="error">${t().loadError} <button class="btn small" onclick="location.reload()">${t().retry}</button></div>`;
 }
