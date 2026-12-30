@@ -1,1 +1,44 @@
+name: Update data ambassador
 
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ambil leaderboard ambassador PopDEX
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          req = urllib.request.Request(
+              "https://www.popdex.org/api/ambassador/leaderboard",
+              headers={"User-Agent": "Mozilla/5.0"},
+          )
+          with urllib.request.urlopen(req, timeout=30) as r:
+              d = json.load(r)
+          snap = {
+              "scope": d.get("scope"),
+              "updatedAt": d.get("updatedAt"),
+              "entries": [
+                  {k: e.get(k) for k in ("rank", "handle", "tier", "points", "content", "trading", "invite", "task", "wallet", "cashEligible")}
+                  for e in d.get("entries", [])
+              ],
+          }
+          with open("ambassador.json", "w", encoding="utf-8") as f:
+              json.dump(snap, f, ensure_ascii=False, separators=(",", ":"))
+          print("entries:", len(snap["entries"]))
+          PY
+      - name: Simpan kalau berubah
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ambassador.json
+          git diff --cached --quiet || git commit -m "Update data ambassador"
+          git push
