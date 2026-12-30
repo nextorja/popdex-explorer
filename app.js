@@ -152,7 +152,14 @@ const T = {
     transfers: "Deposit dan penarikan", noTransfers: "Tidak ada deposit atau penarikan pada riwayat yang terbaca.",
     vaultShare: "Bagian Vault", vaultPage: "Halaman Vault", since: "Sejak",
     dataLimits: "Batas data: riwayat trade publik 90 hari terakhir; pembukuan dibaca per 90 hari; agregasi wallet sangat aktif dibatasi catatan terbaru yang berhasil diambil.",
-    updatedNote: "Diperbarui berkala selama halaman ini terbuka."
+    updatedNote: "Diperbarui berkala selama halaman ini terbuka.",
+    type: "Jenis", amount: "Jumlah", balance: "Saldo",
+    showingLatest: "Menampilkan terbaru",
+    feesNote: "Fees dan funding mengurangi saldo; tanda minus berarti keluar dari akunmu.",
+    ledgerNote: "Pembukuan lengkap semua catatan saldo pada rentang yang terbaca, dari yang terbaru.",
+    pnlByMarket: "PnL per market",
+    ticketHintTitle: "Belum ada yang dicek",
+    ticketHintDesc: "Masukkan alamat wallet atau nomor tiket 6 digit, pilih Epoch, lalu tekan tombol cek. Hasilnya tampil di sini."
   },
   en: {
     home: "Home", market: "Market", leaderboard: "Leaderboard", ticket: "Check Ticket", vault: "Vault",
@@ -295,7 +302,14 @@ const T = {
     transfers: "Deposits and withdrawals", noTransfers: "No deposits or withdrawals in the readable history.",
     vaultShare: "Vault share", vaultPage: "Vault page", since: "Since",
     dataLimits: "Data limits: public trade history covers the last 90 days; the ledger is read in 90-day windows; very active wallets are aggregated from the newest records that could be fetched.",
-    updatedNote: "Refreshed periodically while this page is open."
+    updatedNote: "Refreshed periodically while this page is open.",
+    type: "Type", amount: "Amount", balance: "Balance",
+    showingLatest: "Showing latest",
+    feesNote: "Fees and funding reduce your balance; a minus sign means money left your account.",
+    ledgerNote: "The full ledger of every balance record in the readable range, newest first.",
+    pnlByMarket: "PnL by market",
+    ticketHintTitle: "Nothing checked yet",
+    ticketHintDesc: "Enter a wallet address or a 6-digit ticket number, choose an epoch, then press check. The result appears here."
   }
 };
 let lang = localStorage.getItem("popdex-lang") || ((navigator.language || "id").toLowerCase().startsWith("id") ? "id" : "en");
@@ -771,7 +785,7 @@ async function renderHome() {
             <div class="ministats">
               ${ministat("#ff6b4a", "#c73e1d", t().rolloverIn, fmtCompact(current.pool.rollover) + " USDT")}
               ${ministat("#0d9488", "#0f766e", t().feesIn, fmtCompact(current.pool.injected) + " USDT")}
-              ${ministat("#f5b301", "#b45309", t().volumePerTicket, "30.000 USDT")}
+              ${ministat("#f5b301", "#b45309", t().volumePerTicket, fmtInt(30000) + " USDT")}
             </div>
           </div>
           <div class="countdown-stub">
@@ -956,7 +970,7 @@ async function renderTicket() {
               <select id="ticketWalletEpoch" class="sortselect190">${options.join("")}</select>
               <button class="btn coral" type="submit">${t().checkTicketWin}</button>
             </form>
-            <div id="ticketWalletResult" style="margin-top:16px"></div>
+            <div id="ticketWalletResult" style="margin-top:16px">${emptyHtml(t().ticketHintTitle, t().ticketHintDesc)}</div>
           </div>
           <div id="paneNumber" style="display:none">
             <form class="searchrow" id="ticketForm">
@@ -964,7 +978,7 @@ async function renderTicket() {
               <select id="ticketEpoch" class="sortselect190">${options.join("")}</select>
               <button class="btn gold" type="submit" id="ticketCheckBtn" disabled>${t().check}</button>
             </form>
-            <div id="ticketResult" style="margin-top:16px"></div>
+            <div id="ticketResult" style="margin-top:16px">${emptyHtml(t().ticketHintTitle, t().ticketHintDesc)}</div>
           </div>
         </div>
       </section>`;
