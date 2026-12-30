@@ -11,16 +11,16 @@
 <link rel="icon" href="assets/logo.jpg">
 <style>
 /* Layar pembuka: tampil seketika, sebelum berkas lain selesai dimuat. */
-#splash{position:fixed;inset:0;z-index:999;background:#faf3e3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .55s ease}
-#splash.done{opacity:0;pointer-events:none}
+#splash{position:fixed;inset:0;z-index:999;background:#faf3e3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .55s ease}
+#splash.hide,#splash.done{opacity:0;pointer-events:none}
 #splash img{width:88px;height:88px;border-radius:22%;border:2px solid #141414;object-fit:cover}@media(min-width:640px){#splash img{width:104px;height:104px}}
-#cubeWrap{width:54px;height:54px;perspective:420px}
+#cubeWrap{width:42px;height:42px;perspective:420px}
 #cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-22deg) rotateY(32deg)}
-.cubie{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;transform-style:preserve-3d}
+.cubie{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;transform-style:preserve-3d}
 .cubie i{position:absolute;inset:0;border:1.5px solid #141414;border-radius:3px;background:#2b2b2b;backface-visibility:hidden}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700;800;900&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;700;800;900&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -32,7 +32,7 @@
 <header class="topbar">
   <a class="brand" href="#/">
     <img src="assets/logo.jpg" alt="PopDEX">
-    <span>PopDEX <b>Explorer</b></span>
+    <span>PopDEX <b>Explorer</b><small>✦ POP HASH LEDGER</small></span>
   </a>
   <nav class="tabs" id="tabs"></nav>
   <div class="langswitch" role="group" aria-label="Language">
@@ -47,12 +47,12 @@
 <script>
 /* Rubik kecil: keping sungguhan berputar per lapisan, dari teracak sampai jadi. */
 (function(){
-  var cube=document.getElementById('cube'),S=17,cubies=[];
-  var COLORS={U:'#ffffff',D:'#ffd23f',F:'#22b573',B:'#3b6fe0',R:'#e23b3b',L:'#f5821f'};
+  var cube=document.getElementById('cube'),S=14,cubies=[];
+  var COLORS={U:'#f5b301',D:'#17a34a',F:'#3b2fe0',B:'#7c3aed',R:'#ff6b4a',L:'#0d9488'};
   function face(dir,color){
     var i=document.createElement('i');
     var t={U:'rotateX(90deg)',D:'rotateX(-90deg)',F:'',B:'rotateY(180deg)',R:'rotateY(90deg)',L:'rotateY(-90deg)'}[dir];
-    i.style.transform=t+' translateZ(8px)';
+    i.style.transform=t+' translateZ(6.5px)';
     if(color)i.style.background=color;
     return i;
   }
@@ -87,14 +87,14 @@
     c.rot=mul(m,c.rot);apply(c);
   }
   cubies.forEach(function(c){apply(c);});
-  var scramble=[[1,1,90],[0,1,-90],[2,1,90],[1,-1,-90]];
+  var scramble=[[1,1,90],[0,1,-90],[2,1,90],[1,-1,-90],[0,-1,90],[2,-1,-90],[1,0,90],[0,0,-90]];
   scramble.forEach(function(mv){
     cubies.forEach(function(c){if(c.pos[mv[0]]===mv[1])commit(c,mv[0],mv[2]);});
   });
   var moves=scramble.slice().reverse().map(function(mv){return[mv[0],mv[1],-mv[2]];});
-  var start=performance.now(),STEP=520,committed=0;
+  var start=performance.now(),STEP=354,committed=0,cycleStart=start;
   function frame(now){
-    var t=now-start,idx=Math.floor(t/STEP);
+    var t=Math.max(0,now-cycleStart),idx=Math.floor(t/STEP);
     while(committed<Math.min(idx,moves.length)){
       var cm=moves[committed++];
       cubies.forEach(function(c){if(c.pos[cm[0]]===cm[1])commit(c,cm[0],cm[2]);});
@@ -106,14 +106,38 @@
         if(c.pos[mv[0]]===mv[1])apply(c,rotAxis(mv[0],mv[2]*p));else apply(c);
       });
       requestAnimationFrame(frame);
-    }else if(!frame.done){
-      frame.done=true;
+    }else{
       cubies.forEach(function(c){apply(c);});
-      window.__cubeSolvedAt=performance.now();
+      if(!window.__cubeSolvedAt)window.__cubeSolvedAt=performance.now();
+      /* Data belum siap: diam sebentar, acak lagi, ulangi siklus. */
+      if(document.getElementById('splash')&&!window.__splashLeaving){
+        setTimeout(function(){
+          if(!document.getElementById('splash')||window.__splashLeaving)return;
+          scramble.forEach(function(mv){
+            cubies.forEach(function(c){if(c.pos[mv[0]]===mv[1])commit(c,mv[0],mv[2]);});
+          });
+          committed=0;cycleStart=performance.now();
+          requestAnimationFrame(frame);
+        },650);
+      }
     }
   }
-  requestAnimationFrame(frame);
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    moves.forEach(function(mv){cubies.forEach(function(c){if(c.pos[mv[0]]===mv[1])commit(c,mv[0],mv[2]);});});
+  }else requestAnimationFrame(frame);
   window.__splashStart=start;
+  var splashTimer=setInterval(function(){
+    var splash=document.getElementById('splash');
+    if(!splash){clearInterval(splashTimer);return;}
+    var elapsed=performance.now()-start;
+    var ready=window.__dataReady||location.hash.length>2;
+    if((window.__cubeSolvedAt&&ready&&elapsed>3400)||elapsed>12000){
+      clearInterval(splashTimer);
+      window.__splashLeaving=true;
+      splash.classList.add('hide');
+      setTimeout(function(){splash.remove();},600);
+    }
+  },150);
 })();
 </script>
 <script src="app.js"></script>
