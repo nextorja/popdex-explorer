@@ -586,8 +586,8 @@ const epochCache = new Map();
 async function latestEpoch() {
   return Number(wordAt(await rpcCall("0x3d537fb1"), 0));
 }
-async function epochInfo(epoch) {
-  if (epochCache.has(epoch)) return epochCache.get(epoch);
+async function epochInfo(epoch, fresh) {
+  if (!fresh && epochCache.has(epoch)) return epochCache.get(epoch);
   const [infoHex, poolHex] = await Promise.all([
     rpcCall("0xd6e45940" + uintArg(epoch)),
     rpcCall("0x04ebb693" + uintArg(epoch))
@@ -644,7 +644,7 @@ async function epochInfo(epoch) {
 async function allEpochs() {
   const latest = await latestEpoch();
   const list = [];
-  for (let e = latest; e >= 1; e--) list.push(await epochInfo(e));
+  for (let e = latest; e >= 1; e--) list.push(await epochInfo(e, e === latest));
   return { latest, list };
 }
 async function walletTickets(epoch, addr) {
@@ -1518,7 +1518,35 @@ async function ambFetch(path, options) {
   }
   throw lastErr;
 }
+async function fetchAmbassadorSnapshot(addr) {
+  const res = await fetch("ambassador.json", { cache: "no-cache" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const snap = await res.json();
+  const entries = Array.isArray(snap.entries) ? snap.entries : [];
+  const a = addr.toLowerCase();
+  const entry = entries.find((e) => {
+    const w = String(e.wallet || "").toLowerCase();
+    const parts = w.split(/\.\.\.|…/);
+    return parts.length === 2 && a.startsWith(parts[0]) && a.endsWith(parts[1]);
+  });
+  if (!entry) return null;
+  return {
+    found: true, status: "approved", tier: String(entry.tier || ""),
+    handle: String(entry.handle || ""),
+    epoch: snap.scope && snap.scope.epoch ? Number(snap.scope.epoch) : null,
+    epochPoints: {
+      total: num(entry.points), content: num(entry.content), featuredBonus: 0,
+      trading: num(entry.trading), invite: num(entry.invite), task: num(entry.task)
+    },
+    currentWeek: null,
+    rank: num(entry.rank) || null,
+    totalAmbassadors: entries.length || null,
+    cashEligible: typeof entry.cashEligible === "boolean" ? entry.cashEligible : null
+  };
+}
 async function fetchAmbassador(addr) {
+  const fromSnapshot = await fetchAmbassadorSnapshot(addr).catch(() => null);
+  if (fromSnapshot) return fromSnapshot;
   const statusBody = await ambFetch("/status", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -1593,8 +1621,11 @@ function ambassadorHtml(data) {
       ${stat("#f5b301", `${t().ambTotalPoints}${data.epoch ? " " + t().epoch + " " + data.epoch : ""}`,
         `${fmtInt(pts.total)} ${t().ambPoints}`,
         data.rank ? `${t().ambRank} #${fmtInt(data.rank)}${data.totalAmbassadors ? " " + t().ambOf + " " + fmtInt(data.totalAmbassadors) : ""}` : "")}
-      ${stat("#ff6b4a", week ? `${t().ambThisWeek} (${esc(week.label)})` : t().ambThisWeek,
-        week ? `${fmtInt(week.points.total)} ${t().ambPoints}` : "-")}
+      ${week ? stat("#ff6b4a", `${t().ambThisWeek} (${esc(week.label)})`,
+        `${fmtInt(week.points.total)} ${t().ambPoints}`)
+        : stat("#ff6b4a", t().ambRank,
+          data.rank ? `#${fmtInt(data.rank)}` : "-",
+          data.totalAmbassadors ? `${t().ambOf} ${fmtInt(data.totalAmbassadors)}` : "")}
       ${stat("#3b2fe0", t().ambContent, `${fmtInt(pts.content + pts.featuredBonus)} ${t().ambPoints}`,
         pts.featuredBonus > 0 ? `${t().ambFeaturedIncl} +${fmtInt(pts.featuredBonus)}` : "")}
       ${stat("#0d9488", t().ambTask, `${fmtInt(pts.task)} ${t().ambPoints}`)}
