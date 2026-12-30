@@ -349,7 +349,7 @@ function pct(v, digits = 2) { return signed(num(v) * 100, digits) + "%"; }
 const isAddress = (a) => /^0x[0-9a-fA-F]{40}$/.test((a || "").trim());
 function loadingHtml(label) {
   return `<div class="loading"><img src="assets/logo.jpg" alt="">
-    <div class="minicube"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="minicube">${("<i>" + "<span></span>".repeat(9) + "</i>").repeat(6)}</div>
     <div>${label || t().loading}</div></div>`;
 }
 function errorHtml() {
