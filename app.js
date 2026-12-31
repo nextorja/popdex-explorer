@@ -35,7 +35,7 @@ const T = {
     statusRunning: "Berjalan", statusPending: "Menunggu undian", statusDrawing: "Sedang diundi", statusPaid: "Selesai draw",
     pool: "Pool", winningNumber: "Nomor menang", paidOut: "Total dibayar",
     dataNote: "Data live dari kontrak MegaPop dan layanan publik PopDEX, diperbarui berkala.",
-    epochDetail: "Detail Epoch", feesInjected: "Suntikan fees", totalTickets: "Total tiket",
+    epochDetail: "Detail Epoch", feesInjected: "Suntikan fees", totalTickets: "Tiket terkumpul",
     ticketsToday: "Tiket hari ini", avgWin: "Rata-rata kemenangan",
     distribution: "Distribusi hadiah", tierRule: "Aturan", notAvailable: "Tidak tersedia",
     winnersUnavailable: "Daftar wallet pemenang dan nomor tiket menang per wallet belum bisa dibaca dari sumber publik yang tersedia untuk situs statis ini. Ringkasan Epoch, distribusi tingkat, dan jumlah tiket tiap wallet tetap ditampilkan apa adanya.",
@@ -186,7 +186,7 @@ const T = {
     statusRunning: "Running", statusPending: "Waiting for draw", statusDrawing: "Drawing", statusPaid: "Drawn",
     pool: "Pool", winningNumber: "Winning number", paidOut: "Total paid",
     dataNote: "Live data from the MegaPop contract and PopDEX public services, refreshed periodically.",
-    epochDetail: "Epoch detail", feesInjected: "Fees injected", totalTickets: "Total tickets",
+    epochDetail: "Epoch detail", feesInjected: "Fees injected", totalTickets: "Tickets collected",
     ticketsToday: "Tickets today", avgWin: "Average win",
     distribution: "Prize distribution", tierRule: "Rule", notAvailable: "Not available",
     winnersUnavailable: "The list of winning wallets and winning ticket numbers per wallet cannot be read from the public sources available to this static site. Epoch summaries, tier distribution, and each wallet's ticket count are still shown as they are.",
@@ -893,18 +893,18 @@ async function renderHome() {
     }
     app.innerHTML = `
       <section class="card hero">
-        ${heroBannerHtml("", t().currentEpoch)}
+        <div class="hero-strip"></div>
         <div class="hero-body">
             <div>
             <div class="hero-live"><img src="assets/logo.jpg" alt=""><span class="live-dot"></span>MEGAPOP LIVE
-              <span class="draw-note">${t().drawNote}</span></div>
+              <span class="epoch-pill">Epoch #${current.epoch}</span></div>
             <h1>${t().heroTitle}</h1>
             <p class="hero-desc">${t().heroDesc}</p>
-            <div class="pool-label">${t().poolLabel} · ${t().epoch} #${current.epoch}</div>
+            <div class="pool-label">✦ ${t().poolLabel}</div>
             <div class="pool">${fmt(current.pool.total)} <span class="usdt">USDT</span></div>
             <div class="ministats">
               ${ministat("#ff6b4a", "#c73e1d", t().totalTickets, fmtInt(current.ticketsCollected || 0))}
-              ${ministat("#0d9488", "#0f766e", t().rolloverIn, fmtCompact(current.pool.rollover) + " USDT")}
+              ${ministat("#17a34a", "#15803d", t().ticketsToday, "+" + fmtInt(current.ticketsToday || 0))}
               ${ministat("#f5b301", "#b45309", t().volumePerTicket, fmtInt(30000) + " USDT")}
             </div>
           </div>

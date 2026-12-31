@@ -429,3 +429,6 @@ th{font-family:"IBM Plex Mono",monospace;font-size:10px;text-transform:uppercase
 .dailybar b{font-size:11px;line-height:1}
 .dailybar i{display:block;width:100%;max-width:26px;border:1.5px solid var(--ink);border-radius:4px 4px 2px 2px}
 .dailybar small{font-size:10px;color:var(--muted)}
+
+.hero-strip{height:14px;background:#3b2fe0;border-radius:28px 28px 0 0}
+.epoch-pill{background:#ff6b4a;color:#17122b;border:2px solid #17122b;border-radius:999px;padding:4px 12px;font-weight:800}
