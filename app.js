@@ -136,7 +136,7 @@ const T = {
     ambThisWeek: "Poin minggu ini", ambContent: "Dari konten", ambTask: "Dari task",
     ambTrading: "Dari trading", ambInvite: "Dari invite", ambPoints: "poin",
     ambFeaturedIncl: "termasuk bonus featured", ambCash: "Layak cash pool",
-    ambDailyUpload: "Statistik upload harian", ambUploadedToday: "Sudah upload hari ini", ambNotUploadedToday: "Belum upload hari ini", ambDayStreak: "hari beruntun", ambNoUpload: "tidak upload", ambDailyNote: "Angka di atas batang adalah poin konten tertinggi hari itu. Hari dihitung UTC, berganti pukul 08.00 WITA.",
+    dailyStats: "Statistik Harian PopDEX", marketUpDown: "Market naik / turun", topGain: "Naik tertinggi", topLoss: "Turun terdalam", topVolume: "Volume terbesar", ambDailyUpload: "Statistik Ambassador Harianmu", ambUploadedToday: "Sudah upload hari ini", ambNotUploadedToday: "Belum upload hari ini", ambDayStreak: "hari beruntun", ambNoUpload: "tidak upload", ambDailyNote: "Angka di atas batang adalah poin konten tertinggi hari itu. Hari dihitung UTC, berganti pukul 08.00 WITA.",
     ambHowMuch: "Harus trade berapa?",
     ambRules: "Volume trading 25.000 USDT dalam seminggu memberi 5 poin, maksimal 150 poin trading per minggu. Poin konten maksimal 100 ditambah bonus featured 30, invite maksimal 150, dan poin task tidak punya batas mingguan.",
     megapopHistory: "Riwayat MegaPop", totalWins: "Total kemenangan", epochsWon: "Epoch menang",
@@ -287,7 +287,7 @@ const T = {
     ambThisWeek: "Points this week", ambContent: "From content", ambTask: "From tasks",
     ambTrading: "From trading", ambInvite: "From invites", ambPoints: "points",
     ambFeaturedIncl: "including featured bonus", ambCash: "Cash-pool eligible",
-    ambDailyUpload: "Daily upload statistics", ambUploadedToday: "Uploaded today", ambNotUploadedToday: "Not uploaded today", ambDayStreak: "day streak", ambNoUpload: "no upload", ambDailyNote: "The number above each bar is that day's highest content score. Days are counted in UTC.",
+    dailyStats: "PopDEX Daily Statistics", marketUpDown: "Markets up / down", topGain: "Top gainer", topLoss: "Top loser", topVolume: "Top volume", ambDailyUpload: "Your Daily Ambassador Statistics", ambUploadedToday: "Uploaded today", ambNotUploadedToday: "Not uploaded today", ambDayStreak: "day streak", ambNoUpload: "no upload", ambDailyNote: "The number above each bar is that day's highest content score. Days are counted in UTC.",
     ambHowMuch: "How much trading is needed?",
     ambRules: "25,000 USDT of trading volume in a week earns 5 points, up to 150 trading points per week. Content points cap at 100 plus a 30 featured bonus, invites cap at 150, and task points have no weekly cap.",
     megapopHistory: "MegaPop history", totalWins: "Total winnings", epochsWon: "Epochs won",
@@ -714,6 +714,7 @@ async function epochInfo(epoch, fresh) {
     startAt: Number(w(9)), endAt: Number(w(10)), drawAt: Number(w(11)),
     winningNumber: Number(w(12)),
     winningTickets: Number(w(14)), winningUsers: Number(w(15)),
+    ticketsCollected: Math.floor(Number(w(2)) / 1e12 / 30000), ticketsToday: 0,
     tiers, results, pool
   };
   epochCache.set(epoch, info);
@@ -807,6 +808,42 @@ function heroBannerHtml(cls, label, labelCls) {
 }
 
 /* ---------- Beranda ---------- */
+
+async function dailyStatsHtml(current) {
+  try {
+    const [tickersRaw, vaults] = await Promise.all([
+      apiGetAll("/public/market/tickers?category=Futures&limit=100", 3),
+      apiGet("/vaults?vaultType=Protocol&limit=20").then((j) => j.data || []).catch(() => [])
+    ]);
+    const tickers = tickersRaw.filter((x) => x.status === "Trading" || !x.status);
+    if (!tickers.length) return "";
+    const vol = tickers.reduce((s, x) => s + num(x.turnover24h), 0);
+    const oi = tickers.reduce((s, x) => s + num(x.openInterest) * num(x.markPrice), 0);
+    const up = tickers.filter((x) => num(x.price24hPcnt) > 0).length;
+    const down = tickers.filter((x) => num(x.price24hPcnt) < 0).length;
+    const sorted = [...tickers].sort((a, b) => num(b.price24hPcnt) - num(a.price24hPcnt));
+    const gain = sorted[0], loss = sorted[sorted.length - 1];
+    const topVol = [...tickers].sort((a, b) => num(b.turnover24h) - num(a.turnover24h))[0];
+    const btc = tickers.find((x) => x.symbol === "BTCUSDT"), eth = tickers.find((x) => x.symbol === "ETHUSDT");
+    const v = vaults[0];
+    const row = (label, x, val) => x ? `<p style="margin:6px 0"><span class="muted">${label}</span> <a href="#/market/${esc(x.symbol)}"><b>${esc(x.symbol)}</b></a> <b>${val}</b></p>` : "";
+    return secTitle("#3b2fe0", t().dailyStats) + card("#3b2fe0", `
+      <div class="statgrid">
+        ${stat("#0d9488", t().volume24, fmtCompact(vol) + " USDT")}
+        ${stat("#7c3aed", t().openInterest, fmtCompact(oi) + " USDT")}
+        ${stat("#ff6b4a", t().ticketsToday, fmtInt(current.ticketsToday || 0))}
+        ${v ? stat("#7c3aed", "Vault TVL · APR", fmtCompact(v.totalEquity) + " USDT · " + fmt(num(v.apr) * 100) + "%") : ""}
+        ${stat("#17a34a", t().marketUpDown, up + " / " + down)}
+        ${btc ? stat("#f5b301", "BTC", fmtPrice(btc.lastPrice) + " USDT") : ""}
+        ${eth ? stat("#3b2fe0", "ETH", fmtPrice(eth.lastPrice) + " USDT") : ""}
+        ${stat("#ff6b4a", t().poolLabel, fmtCompact(current.pool.total) + " USDT")}
+      </div>
+      ${row(t().topGain, gain, pct(gain && gain.price24hPcnt))}
+      ${row(t().topLoss, loss, pct(loss && loss.price24hPcnt))}
+      ${row(t().topVolume, topVol, fmtCompact(topVol && topVol.turnover24h) + " USDT")}`);
+  } catch { return ""; }
+}
+
 async function watchlistCardsHtml(latest) {
   const list = getWatchlist();
   if (!list.length) return "";
@@ -847,6 +884,7 @@ async function renderHome() {
     const history = list.slice(1);
     const last = history[0];
     const watchHtml = await watchlistCardsHtml(latest);
+    const dailyStats = await dailyStatsHtml(current);
     let ambDailyHtml = "";
     const watched = getWatchlist();
     if (watched.length) {
@@ -865,8 +903,8 @@ async function renderHome() {
             <div class="pool-label">${t().poolLabel} · ${t().epoch} #${current.epoch}</div>
             <div class="pool">${fmt(current.pool.total)} <span class="usdt">USDT</span></div>
             <div class="ministats">
-              ${ministat("#ff6b4a", "#c73e1d", t().rolloverIn, fmtCompact(current.pool.rollover) + " USDT")}
-              ${ministat("#0d9488", "#0f766e", t().feesIn, fmtCompact(current.pool.injected) + " USDT")}
+              ${ministat("#ff6b4a", "#c73e1d", t().totalTickets, fmtInt(current.ticketsCollected || 0))}
+              ${ministat("#0d9488", "#0f766e", t().rolloverIn, fmtCompact(current.pool.rollover) + " USDT")}
               ${ministat("#f5b301", "#b45309", t().volumePerTicket, fmtInt(30000) + " USDT")}
             </div>
           </div>
@@ -883,6 +921,7 @@ async function renderHome() {
         </div>
       </section>
       ${ambDailyHtml}
+      ${dailyStats}
       ${watchHtml}
       ${last ? secTitle("#ff6b4a", `${t().lastResult} · ${t().epoch} #${last.epoch}`,
         `<a href="#/epoch/${last.epoch}">${t().viewDetail} →</a>`) +
