@@ -136,6 +136,7 @@ const T = {
     ambThisWeek: "Poin minggu ini", ambContent: "Dari konten", ambTask: "Dari task",
     ambTrading: "Dari trading", ambInvite: "Dari invite", ambPoints: "poin",
     ambFeaturedIncl: "termasuk bonus featured", ambCash: "Layak cash pool",
+    ambDailyUpload: "Statistik upload harian", ambUploadedToday: "Sudah upload hari ini", ambNotUploadedToday: "Belum upload hari ini", ambDayStreak: "hari beruntun", ambNoUpload: "tidak upload", ambDailyNote: "Angka di atas batang adalah poin konten tertinggi hari itu. Hari dihitung UTC, berganti pukul 08.00 WITA.",
     ambHowMuch: "Harus trade berapa?",
     ambRules: "Volume trading 25.000 USDT dalam seminggu memberi 5 poin, maksimal 150 poin trading per minggu. Poin konten maksimal 100 ditambah bonus featured 30, invite maksimal 150, dan poin task tidak punya batas mingguan.",
     megapopHistory: "Riwayat MegaPop", totalWins: "Total kemenangan", epochsWon: "Epoch menang",
@@ -286,6 +287,7 @@ const T = {
     ambThisWeek: "Points this week", ambContent: "From content", ambTask: "From tasks",
     ambTrading: "From trading", ambInvite: "From invites", ambPoints: "points",
     ambFeaturedIncl: "including featured bonus", ambCash: "Cash-pool eligible",
+    ambDailyUpload: "Daily upload statistics", ambUploadedToday: "Uploaded today", ambNotUploadedToday: "Not uploaded today", ambDayStreak: "day streak", ambNoUpload: "no upload", ambDailyNote: "The number above each bar is that day's highest content score. Days are counted in UTC.",
     ambHowMuch: "How much trading is needed?",
     ambRules: "25,000 USDT of trading volume in a week earns 5 points, up to 150 trading points per week. Content points cap at 100 plus a 30 featured bonus, invites cap at 150, and task points have no weekly cap.",
     megapopHistory: "MegaPop history", totalWins: "Total winnings", epochsWon: "Epochs won",
@@ -357,12 +359,12 @@ function loadingHtml(label) {
 function initMiniRubik(cube) {
   if (!cube || cube.dataset.rubikInit) return;
   cube.dataset.rubikInit = "1";
-  const S = 18, cubies = [];
+  const S = 12, cubies = [];
   const COLORS = { U: "#f5b301", D: "#17a34a", F: "#3b2fe0", B: "#7c3aed", R: "#ff6b4a", L: "#0d9488" };
   const face = (dir, color) => {
     const i = document.createElement("i");
     const t = { U: "rotateX(90deg)", D: "rotateX(-90deg)", F: "", B: "rotateY(180deg)", R: "rotateY(90deg)", L: "rotateY(-90deg)" }[dir];
-    i.style.transform = t + " translateZ(8.5px)";
+    i.style.transform = t + " translateZ(5.5px)";
     if (color) i.style.background = color;
     return i;
   };
@@ -386,8 +388,10 @@ function initMiniRubik(cube) {
     return [c,-s,0,s,c,0,0,0,1];
   };
   const apply = (c, extra) => {
-    const m = extra ? mul(extra, c.rot) : c.rot, p = c.pos;
-    c.el.style.transform = `translate3d(${p[0]*S}px,${p[1]*S}px,${p[2]*S}px) matrix3d(${m[0]},${m[3]},${m[6]},0,${m[1]},${m[4]},${m[7]},0,${m[2]},${m[5]},${m[8]},0,0,0,0,1)`;
+    const m = extra ? mul(extra, c.rot) : c.rot;
+    let p = c.pos;
+    if (extra) p = [extra[0]*p[0]+extra[1]*p[1]+extra[2]*p[2], extra[3]*p[0]+extra[4]*p[1]+extra[5]*p[2], extra[6]*p[0]+extra[7]*p[1]+extra[8]*p[2]];
+    c.el.style.transform = `matrix3d(${m[0]},${m[3]},${m[6]},0,${m[1]},${m[4]},${m[7]},0,${m[2]},${m[5]},${m[8]},0,${p[0]*S},${p[1]*S},${p[2]*S},1)`;
   };
   const commit = (c, axis, deg) => {
     const m = rotAxis(axis, deg), p = c.pos;
@@ -397,27 +401,26 @@ function initMiniRubik(cube) {
   cubies.forEach((c) => apply(c));
   const scramble = [[1,1,90],[0,1,-90],[2,1,90],[1,-1,-90],[0,-1,90],[2,-1,-90],[1,0,90],[0,0,-90]];
   const solve = scramble.slice().reverse().map((mv) => [mv[0], mv[1], -mv[2]]);
-  const phases = [
-    { moves: scramble, step: 300, hold: 450 },
-    { moves: solve, step: 380, hold: 1600 }
-  ];
-  let phase = 0, start = performance.now(), committed = 0;
+  scramble.forEach((mv) => cubies.forEach((c) => { if (c.pos[mv[0]] === mv[1]) commit(c, mv[0], mv[2]); }));
+  const phases = [{ moves: solve, step: 600, hold: 1600 }];
+  let phase = 0, start = performance.now() + 200, committed = 0;
   const frame = (now) => {
     if (!cube.isConnected) return;
-    const ph = phases[phase], t = now - start, idx = Math.floor(t / ph.step);
+    const ph = phases[phase], t = Math.max(0, now - start), idx = Math.floor(t / ph.step);
     while (committed < Math.min(idx, ph.moves.length)) {
       const mv = ph.moves[committed++];
       cubies.forEach((c) => { if (c.pos[mv[0]] === mv[1]) commit(c, mv[0], mv[2]); });
     }
     if (idx < ph.moves.length) {
       const mv = ph.moves[idx], p = (t - idx * ph.step) / ph.step;
-      const e = p < .5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2) / 2;
+      const e = 0.65 * p + 0.35 * (p * p * p * (p * (p * 6 - 15) + 10));
       cubies.forEach((c) => { if (c.pos[mv[0]] === mv[1]) apply(c, rotAxis(mv[0], mv[2] * e)); else apply(c); });
       requestAnimationFrame(frame);
     } else if (t < ph.moves.length * ph.step + ph.hold) {
       requestAnimationFrame(frame);
     } else {
-      phase = (phase + 1) % phases.length; committed = 0; start = now;
+      scramble.forEach((mv) => cubies.forEach((c) => { if (c.pos[mv[0]] === mv[1]) commit(c, mv[0], mv[2]); }));
+      committed = 0; start = now + 200;
       requestAnimationFrame(frame);
     }
   };
@@ -844,18 +847,22 @@ async function renderHome() {
     const history = list.slice(1);
     const last = history[0];
     const watchHtml = await watchlistCardsHtml(latest);
+    let ambDailyHtml = "";
+    const watched = getWatchlist();
+    if (watched.length) {
+      const amb = await fetchAmbassador(watched[0].a).catch(() => null);
+      if (amb && amb.found && amb.status === "approved") ambDailyHtml = dailyUploadHtml(amb.daily);
+    }
     app.innerHTML = `
       <section class="card hero">
-        ${heroBannerHtml("", `${t().currentEpoch} · ${t().epoch} #${current.epoch} · ${fmt(current.pool.total, 0)} USDT`)}
+        ${heroBannerHtml("", t().currentEpoch)}
         <div class="hero-body">
-          <div class="hero-watermark">#${current.epoch}</div>
-          <div>
+            <div>
             <div class="hero-live"><img src="assets/logo.jpg" alt=""><span class="live-dot"></span>MEGAPOP LIVE
-              <span class="epoch-pill">${t().epoch} #${current.epoch}</span>
               <span class="draw-note">${t().drawNote}</span></div>
             <h1>${t().heroTitle}</h1>
             <p class="hero-desc">${t().heroDesc}</p>
-            <div class="pool-label">${t().poolLabel} ${t().epoch} #${current.epoch}</div>
+            <div class="pool-label">${t().poolLabel} · ${t().epoch} #${current.epoch}</div>
             <div class="pool">${fmt(current.pool.total)} <span class="usdt">USDT</span></div>
             <div class="ministats">
               ${ministat("#ff6b4a", "#c73e1d", t().rolloverIn, fmtCompact(current.pool.rollover) + " USDT")}
@@ -866,7 +873,7 @@ async function renderHome() {
           <div class="countdown-stub">
             <div class="countdown-title">${t().nextDraw} · ${fmtDate(current.endAt)}</div>
             <div class="countdown" id="countdown"></div>
-            <div class="countdown-foot"><span class="lbl">POP HASH ${t().epoch.toUpperCase()} #${current.epoch}</span>${barcodeHtml()}</div>
+            <div class="countdown-foot"><span class="lbl">POP HASH</span>${barcodeHtml()}</div>
           </div>
         </div>
         <div class="hero-search">
@@ -875,6 +882,7 @@ async function renderHome() {
           <p class="note">${t().searchNote}</p>
         </div>
       </section>
+      ${ambDailyHtml}
       ${watchHtml}
       ${last ? secTitle("#ff6b4a", `${t().lastResult} · ${t().epoch} #${last.epoch}`,
         `<a href="#/epoch/${last.epoch}">${t().viewDetail} →</a>`) +
@@ -1381,7 +1389,7 @@ async function renderVault() {
 
     app.innerHTML = `
       <section class="card hero">
-        ${heroBannerHtml("violet", `${t().tvl} ${fmtCompact(v.totalEquity)} USDT · ${t().apr} ${fmt(num(v.apr) * 100)}%`, "violet")}
+        ${heroBannerHtml("violet", "Vault", "violet")}
         <div class="hero-body" style="grid-template-columns:1fr">
           <div>
             <div class="hero-live"><img src="assets/logo.jpg" alt=""><span class="live-dot"></span>POPDEX LIVE
@@ -1616,7 +1624,8 @@ async function fetchAmbassadorSnapshot(addr) {
     currentWeek: null,
     rank: num(entry.rank) || null,
     totalAmbassadors: entries.length || null,
-    cashEligible: typeof entry.cashEligible === "boolean" ? entry.cashEligible : null
+    cashEligible: typeof entry.cashEligible === "boolean" ? entry.cashEligible : null,
+    daily: Array.isArray(entry.daily) ? entry.daily : []
   };
 }
 async function fetchAmbassador(addr) {
@@ -1653,6 +1662,14 @@ async function fetchAmbassador(addr) {
   const sum = (key) => epochWeeks.reduce((acc, w) => acc + w.points[key], 0);
   const now = Date.now();
   const current = epochWeeks.find((w) => w.start <= now && now < w.end) || epochWeeks[epochWeeks.length - 1] || null;
+  const dailyMap = new Map();
+  (Array.isArray(person.posts) ? person.posts : []).forEach((post) => {
+    const day = String(post.publishedAt || "").slice(0, 10);
+    if (!day) return;
+    const row = dailyMap.get(day) || { d: day, score: 0, posts: 0 };
+    row.posts++; row.score = Math.max(row.score, num(post.score));
+    dailyMap.set(day, row);
+  });
   const entries = board && Array.isArray(board.entries) ? board.entries : [];
   const entry = entries.find((e) => String(e.handle || "").toLowerCase() === base.handle.toLowerCase());
   return {
@@ -1666,9 +1683,43 @@ async function fetchAmbassador(addr) {
     currentWeek: current ? { label: current.label, points: current.points } : null,
     rank: entry ? num(entry.rank) || null : null,
     totalAmbassadors: entries.length || null,
-    cashEligible: entry && typeof entry.cashEligible === "boolean" ? entry.cashEligible : null
+    cashEligible: entry && typeof entry.cashEligible === "boolean" ? entry.cashEligible : null,
+    daily: [...dailyMap.values()]
   };
 }
+
+function dailyUploadHtml(daily) {
+  if (!Array.isArray(daily) || !daily.length) return "";
+  const byDay = new Map(daily.map((d) => [d.d, d]));
+  const days = [];
+  const today = new Date(); today.setUTCHours(0, 0, 0, 0);
+  for (let i = 13; i >= 0; i--) {
+    const dt = new Date(today.getTime() - i * DAY);
+    const key = dt.toISOString().slice(0, 10);
+    const row = byDay.get(key);
+    days.push({ key, dt, score: row ? num(row.score) : null, posts: row ? num(row.posts) : 0 });
+  }
+  const uploadedToday = days[13].posts > 0;
+  let streak = 0;
+  for (let i = uploadedToday ? 13 : 12; i >= 0; i--) { if (days[i].posts > 0) streak++; else break; }
+  const bars = days.map((d) => {
+    const h = d.score === null ? 6 : Math.max(10, d.score * 6);
+    const color = d.score === null ? "#d8d2c4" : d.score >= 8 ? "#17a34a" : d.score >= 6 ? "#3b2fe0" : "#f5b301";
+    const label = d.dt.toLocaleDateString(lang === "id" ? "id-ID" : "en-US", { day: "numeric", month: "short", timeZone: "UTC" });
+    return `<div class="dailybar" title="${label} · ${d.score === null ? t().ambNoUpload : d.score + " " + t().ambPoints}">
+      <b>${d.score === null ? "" : d.score}</b>
+      <i style="height:${h}px;background:${color}"></i>
+      <small>${d.dt.getUTCDate()}</small></div>`;
+  }).join("");
+  return `<div class="tintbox amber" style="margin-top:14px">
+    <div class="chips"><h3 style="margin:0">${t().ambDailyUpload}</h3>
+      <span class="badge ${uploadedToday ? "long" : "gold"}">${uploadedToday ? "✓ " + t().ambUploadedToday : t().ambNotUploadedToday}</span>
+      ${streak > 1 ? `<span class="muted">${streak} ${t().ambDayStreak}</span>` : ""}</div>
+    <div class="dailybars">${bars}</div>
+    <p class="muted" style="margin:8px 0 0">${t().ambDailyNote}</p>
+  </div>`;
+}
+
 function ambassadorHtml(data) {
   if (!data) return `<p class="muted">${t().ambassadorUnavailable}</p>`;
   if (!data.found) {
@@ -1708,6 +1759,7 @@ function ambassadorHtml(data) {
       ${stat("#17a34a", t().ambInvite, `${fmtInt(pts.invite)} ${t().ambPoints}`)}
     </div>` : ""}
   </div>
+  ${dailyUploadHtml(data.daily)}
   <div class="tintbox amber" style="margin-top:14px">
     <h3>${t().ambHowMuch}</h3>
     <p style="margin:0">${t().ambRules}</p>

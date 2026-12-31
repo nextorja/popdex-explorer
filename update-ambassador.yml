@@ -16,24 +16,37 @@ jobs:
       - name: Ambil leaderboard ambassador PopDEX
         run: |
           python3 - <<'PY'
-          import json, urllib.request
-          req = urllib.request.Request(
-              "https://www.popdex.org/api/ambassador/leaderboard",
-              headers={"User-Agent": "Mozilla/5.0"},
-          )
-          with urllib.request.urlopen(req, timeout=30) as r:
-              d = json.load(r)
-          snap = {
-              "scope": d.get("scope"),
-              "updatedAt": d.get("updatedAt"),
-              "entries": [
-                  {k: e.get(k) for k in ("rank", "handle", "tier", "points", "content", "trading", "invite", "task", "wallet", "cashEligible")}
-                  for e in d.get("entries", [])
-              ],
-          }
+          import json, subprocess, urllib.parse
+          from concurrent.futures import ThreadPoolExecutor
+          def fetch(url):
+              out = subprocess.check_output(["curl", "-s", "--retry", "3", "-A", "Mozilla/5.0", url], timeout=60)
+              return json.loads(out)
+          d = fetch("https://www.popdex.org/api/ambassador/leaderboard")
+          entries = [
+              {k: e.get(k) for k in ("rank", "handle", "tier", "points", "content", "trading", "invite", "task", "wallet", "cashEligible")}
+              for e in d.get("entries", [])
+          ]
+          def daily(entry):
+              try:
+                  p = fetch("https://www.popdex.org/api/ambassador/person?handle=" + urllib.parse.quote(entry["handle"]))
+                  days = {}
+                  for post in p.get("posts", []):
+                      day = str(post.get("publishedAt") or "")[:10]
+                      if not day:
+                          continue
+                      row = days.setdefault(day, {"d": day, "score": 0, "posts": 0})
+                      row["posts"] += 1
+                      row["score"] = max(row["score"], post.get("score") or 0)
+                  entry["daily"] = sorted(days.values(), key=lambda x: x["d"])[-21:]
+              except Exception:
+                  entry["daily"] = []
+              return entry
+          with ThreadPoolExecutor(max_workers=8) as ex:
+              entries = list(ex.map(daily, entries))
+          snap = {"scope": d.get("scope"), "updatedAt": d.get("updatedAt"), "entries": entries}
           with open("ambassador.json", "w", encoding="utf-8") as f:
               json.dump(snap, f, ensure_ascii=False, separators=(",", ":"))
-          print("entries:", len(snap["entries"]))
+          print("entries:", len(entries))
           PY
       - name: Simpan kalau berubah
         run: |
