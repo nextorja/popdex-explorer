@@ -893,7 +893,7 @@ async function renderHome() {
     }
     app.innerHTML = `
       <section class="card hero">
-        <div class="hero-strip"></div>
+        ${heroBannerHtml("", "MegaPop PopDEX", "")}
         <div class="hero-body">
             <div>
             <div class="hero-live"><img src="assets/logo.jpg" alt=""><span class="live-dot"></span>MEGAPOP LIVE
@@ -1237,7 +1237,7 @@ async function renderMarket() {
     const totalOi = tickers.reduce((s, x) => s + num(x.openInterest) * num(x.markPrice), 0);
     app.innerHTML = `
       <section class="card hero">
-        ${heroBannerHtml("teal", `${t().marketTitle} · ${tickers.length} ${t().market.toLowerCase()}`, "teal")}
+        ${heroBannerHtml("teal", t().marketTitle, "teal")}
         <div class="hero-body" style="grid-template-columns:1fr">
           <div>
             <div class="hero-live"><img src="assets/logo.jpg" alt=""><span class="live-dot"></span>POPDEX LIVE
